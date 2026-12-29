@@ -160,7 +160,7 @@ addEventListener('keydown', e => {
   const p = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (p) { e.preventDefault(); para(); $('guia').hidden = true; vel.x = -p[0] * 1.3; vel.y = -p[1] * .9; desliza(); }
 });
 $('lista').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $('lista').scrollLeft += e.deltaY; }, { passive: true });
-addEventListener('resize', () => { if (!fase) return; const d = destino, q = cam.z / zIni, z0 = zIni; para(); medir(); cam.z = zIni * q; mostra(); if (d) voa(d[0], d[1], d[2] * zIni / z0, 400, d[3]); });
+addEventListener('resize', () => { if (!fase) return medir(); const d = destino, q = cam.z / zIni, z0 = zIni; para(); medir(); cam.z = zIni * q; mostra(); if (d) voa(d[0], d[1], d[2] * zIni / z0, 400, d[3]); });
 
 // ---------- brilhos ----------
 let ps = [], rodando = false;
@@ -255,7 +255,7 @@ function conta(primeira) {
 function festeja(e, prox) {
   setTimeout(() => { if (!jogando) return; const el = $('estrelas').children[e - 1], b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
     if (!calmo) el.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(2.1) rotate(12deg)', offset: .45 }, { transform: 'scale(.9)', offset: .75 }, { transform: 'none' }], 800); brilha(x, y, 34, .9); anel(x, y, 8, 80, .7, '#ffe27a', 6); sons.estrela(e); treme([20, 40, 60]);
-    if (e < 3) avisa(e === 1 && prox && pronta(prox.id) ? `1 estrela! ${prox.nome} liberado` : `${e} estrela${e > 1 ? 's' : ''}!`, 2600); if (e === 1 && !$('segue').hidden && !calmo) $('segue').animate([{ transform: 'translateY(-14px) scale(.6)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .6 }, { transform: 'none' }], 650); }, 1500);
+    if (e < 3) avisa(e === 1 && prox && pronta(prox.id) ? `1 estrela! ${prox.nome} ${prox.id === 'quartos' ? 'liberados' : prox.id === 'sala' ? 'liberada' : prox.id === 'cozinha' ? 'liberada' : 'liberado'}` : `${e} estrela${e > 1 ? 's' : ''}!`, 2600); if (e === 1 && !$('segue').hidden && !calmo) $('segue').animate([{ transform: 'translateY(-14px) scale(.6)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .6 }, { transform: 'none' }], 650); }, 1500);
 }
 const pintaItem = t => { const n = faltam(t), b = $('li-' + t).querySelector('b'); b.textContent = n; b.hidden = n < 2; };
 // ---------- dicas: 5 no começo e mais 2 a cada 10 achados ----------
@@ -389,5 +389,5 @@ async function entra(id, botao) {
   } catch (e) { if (e) console.warn(e); fala('Não consegui abrir. Toque de novo?'); $('casa').style.cssText = ''; }
   $('jogar').classList.remove('abrindo'); barra(0); trava(false);
 }
-mapa(); requestAnimationFrame(desenha);
+medir(); mapa(); requestAnimationFrame(desenha);
 document.fonts?.ready.then(() => fase && (medir(), mostra()));

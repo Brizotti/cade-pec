@@ -140,7 +140,7 @@ section#abre{padding:0;display:block;overflow:hidden;background:#17405e}
  #titulo{left:calc((93vw - min(52vw,97vh*.7289))/2);top:6vh;height:min(23vh,8.200vw)}
  #recebe{left:calc((93vw - min(52vw,97vh*.7289))/2);width:min(44vw,520px);bottom:5vh}#mascote{width:min(46%,42vh)}
  #recebe #fala{font-size:clamp(15px,1.500vw,19px)}
- .lua{left:4%;top:7%}
+ .lua{left:3%;top:27%}
 }
 @media(max-height:480px) and (min-aspect-ratio:1/1){#palco{overflow:hidden auto;left:46vw}#casa{position:relative;right:0;bottom:0;margin:10px auto;width:min(48vw,370px)}#titulo{left:23vw;top:3vh;height:min(24vh,8vw)}#recebe{left:23vw;width:45vw;bottom:8px}#mascote{width:42%}#ajustes2{right:8px}#casa{margin-right:62px}#palco{mask:linear-gradient(#0000,#000 22px)}#fala{font-size:14px}.morros{height:60vh}}
 @media(min-width:600px) and (max-aspect-ratio:1/1){#casa{width:min(104vw,calc((100vh - 250px)*.7289))}}
@@ -176,6 +176,7 @@ section#abre{padding:0;display:block;overflow:hidden;background:#17405e}
 .calma b{font-size:18px;overflow:hidden;padding:3px 18px 9px}.calma i{display:block;position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--amar);transform-origin:left}
 @media(min-width:700px) and (min-height:600px){#aula .cartao{width:480px}#demo{height:280px}}
 @media(max-height:480px){#aula .cartao{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:center}#demo{grid-row:1/5;height:200px}.bom #pontos{grid-column:1/3}#aulanao{grid-column:2}#mestre{width:84px}#aulatxt{font-size:16px!important}.bom #diz{grid-column:1/3}.bom #mestre{width:150px}.bom #aulasim{grid-column:1/3}}
-@media(max-width:359px){#placa b{font-size:14px}#placa{padding:3px 9px}}
+@media(max-width:379px){#placa b{font-size:14px}#placa{padding:3px 8px}#dica{padding-left:9px;padding-right:9px}#jogar b{font-size:23px}#jogar span{font-size:13px;padding:3px 7px}#jogar{gap:6px;padding:0 8px}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){#jogar b{font-size:23px}#jogar span{font-size:13px;padding:3px 7px}#jogar{gap:6px;padding:0 8px}.lua{left:1%;top:32%}}
 @media(max-height:480px){.cartao{padding:26px 18px 12px;width:min(560px,100%)}#lista canvas{height:32px}#guia{bottom:90px}.cartao p{margin:4px 0 8px}.cartao button{min-height:44px;margin-top:6px}.grandes i{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
