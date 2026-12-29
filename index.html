@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cadê Pec</title>
+<meta name="description" content="Ajude a Pec a achar 100 objetos escondidos em cada cômodo da casa mais bagunçada do Natal.">
+<meta name="theme-color" content="#17405e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cadê Pec"><meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="Cadê Pec"><meta property="og:description" content="Ajude a Pec a achar tudo nessa bagunça!"><meta property="og:image" content="https://brizotti.github.io/cade-pec/icones/icone-512.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="jogo.css?v=12291731">
+</head>
+<body>
+<canvas id="cena" aria-label="Cenário para procurar os objetos. Arraste para todos os lados."></canvas>
+<canvas id="fx"></canvas>
+<header>
+  <div id="canto"><div id="placa"><b id="nome">Cadê Pec</b><div id="marca"><span id="estrelas"></span><span id="conta"></span></div></div>
+    <button id="segue" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11V8a5 5 0 0 1 9.600-2"/><rect x="4" y="11" width="16" height="10" rx="3"/></svg><b></b><svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div id="botoes">
+    <button id="dica"><span>Dica</span><b>5</b></button>
+    <button id="ajustes" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.800v3M12 18.200v3M21.200 12h-3M5.800 12h-3M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100M18.500 18.500l-2.100-2.100M7.600 7.600L5.500 5.500"/><circle cx="12" cy="12" r="6.600"/></svg></button>
+  </div>
+</header>
+<button id="norte" hidden aria-label="Endireitar o cenário"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#fbf0d9" stroke="#3a2118" stroke-width="2.500"/><path d="M20 7l6 13H14z" fill="#d2452f" stroke="#3a2118" stroke-width="2" stroke-linejoin="round"/><path d="M20 33l6-13H14z" fill="#fff8e8" stroke="#3a2118" stroke-width="2" stroke-linejoin="round"/></svg></button>
+<div id="ganhou" aria-hidden="true">+2 dicas</div>
+<div id="guia" hidden><svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L4 12l8 8M48 4l8 8-8 8M5 12h50"/></svg>Arraste: a casa dá a volta inteira</div>
+<div id="baixo">
+  <div id="volta" aria-hidden="true"><i></i><i></i></div>
+  <ul id="lista" aria-label="Objetos para achar"></ul>
+</div>
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<section id="abre">
+  <div id="ceu" aria-hidden="true"><i class="lua"></i>
+    <svg class="morros" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMax slice"><path d="M0 210C120 120 260 130 380 200S660 90 800 150s160 40 200 20v250H0z" fill="#7fb3c4"/><g fill="#2f6d72" stroke="#1d3f4a" stroke-width="3" stroke-linejoin="round"><path id="pn" d="M60 250l-34 0 22-34h-14l22-34h-10l24-42 24 42H84l22 34H92l22 34z"/><use href="#pn" x="86" y="14"/><use href="#pn" x="190" y="-14"/><use href="#pn" x="640" y="-6"/><use href="#pn" x="740" y="16"/><use href="#pn" x="836" y="-4"/><use href="#pn" x="560" y="24"/></g><path d="M0 270c160-60 300-40 460-10s360-50 540-6v170H0z" fill="#d5e9ee" stroke="#3a2118" stroke-width="3"/><path d="M0 330c200-40 420-30 600-6s300-20 400-14v120H0z" fill="#fdfaf2" stroke="#3a2118" stroke-width="3"/></svg>
+  </div>
+  <div id="neve" aria-hidden="true"></div>
+  <div id="palco"><div id="casa"><div class="fumaca" aria-hidden="true"><i></i><i></i><i></i></div><img id="casaimg" src="mapa/casa.webp?v=12291731" alt=""><div id="luzes" aria-hidden="true"></div><div id="fases"></div></div></div>
+  <h1 id="titulo" aria-label="Cadê Pec"><img src="mapa/l0.webp?v=12291731" alt="" style="--i:0"><img src="mapa/l1.webp?v=12291731" alt="" style="--i:1"><img src="mapa/l2.webp?v=12291731" alt="" style="--i:2"><img src="mapa/l3.webp?v=12291731" alt="" style="--i:3"><img src="mapa/l4.webp?v=12291731" alt="" style="--i:4"><img src="mapa/l5.webp?v=12291731" alt="" style="--i:5"><img src="mapa/l6.webp?v=12291731" alt="" style="--i:6"></h1>
+  <button id="ajustes2" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.800v3M12 18.200v3M21.200 12h-3M5.800 12h-3M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100M18.500 18.500l-2.100-2.100M7.600 7.600L5.500 5.500"/><circle cx="12" cy="12" r="6.600"/></svg></button>
+  <div id="recebe"><button id="mascote" class="husky" aria-label="Fazer carinho na Pec"><img class="rabo" src="mascote/rabo.webp?v=12291731" alt=""><img class="corpo" src="mascote/corpo.webp?v=12291731" alt=""><img class="pisca" src="mascote/pisca.webp?v=12291731" alt=""></button>
+    <div id="lado"><div id="fala" role="status" aria-live="polite"></div><button id="jogar"><b>Jogar</b><span></span></button></div></div>
+</section>
+
+<div id="oi" class="saudacao" hidden><div class="husky"><img class="rabo" src="mascote/rabo.webp?v=12291731" alt=""><img class="corpo" src="mascote/corpo.webp?v=12291731" alt=""><img class="pisca" src="mascote/pisca.webp?v=12291731" alt=""></div><b>Bom jogo!<i></i></b></div>
+<section id="aula" hidden>
+  <div class="cartao" role="dialog" aria-modal="true" aria-label="Como jogar">
+    <div id="demo"><div class="fundo"></div><div class="camada"></div></div>
+    <div id="diz"><div id="mestre" class="husky"><img class="rabo" src="mascote/rabo.webp?v=12291731" alt=""><img class="corpo" src="mascote/corpo.webp?v=12291731" alt=""><img class="pisca" src="mascote/pisca.webp?v=12291731" alt=""></div><p id="aulatxt" role="status" aria-live="polite"></p></div>
+    <div id="pontos" aria-hidden="true"></div>
+    <button id="aulasim">Próximo</button><button id="aulanao" class="pula">Pular</button>
+  </div>
+</section>
+
+<section id="painel" hidden>
+  <div class="cartao" role="dialog" aria-modal="true" aria-labelledby="pt">
+    <button class="x" id="fecha" aria-label="Fechar">×</button>
+    <h2 id="pt">Configurações</h2>
+    <div class="linha"><span id="rs">Som</span><button id="som" class="chave" role="switch" aria-labelledby="rs"></button></div>
+    <div class="linha"><span id="rv">Vibração<small id="semvibra" hidden>Este aparelho não vibra pelo navegador</small></span><button id="vibra" class="chave" role="switch" aria-labelledby="rv"></button></div>
+    <div class="grupo" id="tons" role="radiogroup" aria-label="Som quando acha um objeto"></div>
+    <button id="como" class="claro">Como jogar</button>
+    <button id="instalar" class="claro" hidden>Colocar na tela do celular</button><p id="comoinst" hidden></p>
+    <button id="trocar" class="claro">Voltar para a casa</button>
+    <button id="zerar" class="claro">Recomeçar esta fase</button>
+  </div>
+</section>
+
+<section id="fim" hidden>
+  <div class="cartao">
+    <h2>Achou tudo!</h2>
+    <div id="fimestrelas" class="grandes"></div>
+    <p id="fimtxt"></p>
+    <button id="proxima">Próxima fase</button>
+    <button id="denovo" class="claro">Jogar de novo</button>
+  </div>
+</section>
+<section id="certeza" hidden>
+  <div class="cartao" role="dialog" aria-modal="true" aria-labelledby="ct">
+    <div id="certezaestrelas" class="grandes"></div>
+    <h2 id="ct">Tem certeza?</h2>
+    <p id="certezatxt"></p>
+    <button id="certezasim">Sim</button>
+    <button id="certezanao" class="claro">Continuar procurando</button>
+  </div>
+</section>
+<script>window.VERSAO="12291731"</script>
+<script src="sons.js?v=12291731"></script>
+<script src="jogo.js?v=12291731"></script>
+</body>
+</html>
