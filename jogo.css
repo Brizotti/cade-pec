@@ -180,3 +180,7 @@ section#abre{padding:0;display:block;overflow:hidden;background:#17405e}
 @media(max-height:480px) and (min-aspect-ratio:1/1){#jogar b{font-size:23px}#jogar span{font-size:13px;padding:3px 7px}#jogar{gap:6px;padding:0 8px}.lua{left:1%;top:32%}}
 @media(max-height:480px){.cartao{padding:26px 18px 12px;width:min(560px,100%)}#lista canvas{height:32px}#guia{bottom:90px}.cartao p{margin:4px 0 8px}.cartao button{min-height:44px;margin-top:6px}.grandes i{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+
+/* cômodo 3D */
+#cena3{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}.gira{position:fixed;bottom:calc(98px + var(--sb));z-index:3;width:58px;height:58px;border-radius:50%;background:var(--papel);box-shadow:0 4px 0 var(--tinta);display:grid;place-items:center;padding:0}.gira:active{transform:translateY(3px);box-shadow:none}.gira svg{width:34px}#esq{left:12px}#dir{right:12px}.gira[hidden]{display:none}.gira{width:50px;height:50px;border:2.5px solid var(--tinta)}.gira svg{width:28px}.tres #volta{display:none}
+.tres #baixo,.tres #lista{border-radius:.5px}.tres #baixo{opacity:.999}
