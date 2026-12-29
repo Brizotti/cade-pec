@@ -99,6 +99,9 @@ section#abre{padding:0;display:block;overflow:hidden;background:#17405e}
 @keyframes luz{0%,100%{opacity:.08}40%,60%{opacity:.75}}
 .fumaca i{position:absolute;left:72.500%;top:-1%;width:7%;aspect-ratio:1;margin-left:-3.500%;border-radius:50%;background:#f4f1ea;border:2px solid #3a2118;opacity:0;animation:fumaca 6s linear infinite}.fumaca i:nth-child(2){animation-delay:-2s}.fumaca i:nth-child(3){animation-delay:-4s}
 @keyframes fumaca{0%{transform:translate(0,40%) scale(.4);opacity:0}12%{opacity:.85}100%{transform:translate(110%,-330%) scale(1.500);opacity:0}}
+.acad .fumaca{display:none}#palco{touch-action:pan-y}
+#predios{position:absolute;left:50%;top:0;translate:-50% 0;display:flex;background:var(--tinta);border:3px solid var(--tinta);border-radius:15px;gap:3px;z-index:3;box-shadow:0 4px 0 #0004}
+#predios button{border:0;border-radius:12px;min-height:40px;padding:0 18px;font-weight:800;font-size:17px;white-space:nowrap;background:#fbf0d9;color:var(--tinta);opacity:.72}#predios button[aria-selected=true]{background:#f7c51e;opacity:1}#predios button:active{transform:scale(.95)}
 #neve{position:absolute;inset:0;pointer-events:none;overflow:hidden}#neve i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;animation:neva linear infinite}
 @keyframes neva{50%{transform:translate(var(--d),52vh)}100%{transform:translate(0,104vh)}}
 #titulo{position:absolute;left:50%;top:calc(4px + var(--st));translate:-50% 0;display:flex;pointer-events:none;height:min(clamp(68px,11.500vh,120px),calc((100vw - 118px)/5.250));line-height:0}
@@ -132,7 +135,7 @@ section#abre{padding:0;display:block;overflow:hidden;background:#17405e}
 #jogar{position:relative;overflow:hidden;min-height:58px;border-radius:19px;background:#f3bd35;box-shadow:0 5px 0 var(--tinta);display:flex;align-items:center;justify-content:center;gap:9px;line-height:1;animation:chama 1.900s ease-in-out infinite;border-width:3px}
 #jogar::before{content:"";position:absolute;inset:0;background:#7cc282;transform-origin:left;transform:scaleX(var(--p,0));transition:transform .2s}
 #jogar b{position:relative;font-size:27px;font-weight:800}#jogar span{position:relative;font-size:15px;background:#fff8e8;border-radius:99px;padding:3px 10px;white-space:nowrap}
-#fala:empty,#jogar span:empty{visibility:hidden}.liga #fala{animation:brota .4s .4s backwards}#fases [data-f=jardim] .faixa{bottom:15%}#fases [data-f=jardim] .cadeado{top:30%}#fases [data-f=jardim]::before{inset:0 1.800%}
+#fala:empty,#jogar span:empty{visibility:hidden}.liga #fala{animation:brota .4s .4s backwards}#fases :is([data-f=jardim],[data-f=estacionamento]) .faixa{bottom:15%}#fases :is([data-f=jardim],[data-f=estacionamento]) .cadeado{top:30%}#fases :is([data-f=jardim],[data-f=estacionamento])::before{inset:0 1.800%}
 #jogar.abrindo{animation:none}
 @keyframes chama{0%,72%,100%{scale:1}80%{scale:1.050 .95}88%{scale:.97 1.040}}
 @media(min-aspect-ratio:1/1){

@@ -2,9 +2,12 @@
 // Cada fase é uma pasta em fases/: fase.json (vagas), 0.jpg a 9.jpg (a volta inteira, sem os objetos), tapa.webp (o que fica na frente de cada vaga) e capa.jpg.
 // Os objetos procurados são sorteados e colados nas vagas a cada partida, então nunca voltam ao mesmo lugar.
 const FASES = [
-  { id: 'cozinha', nome: 'Cozinha', em: 'na cozinha' }, { id: 'quartos', nome: 'Quartos', em: 'nos quartos' }, { id: 'jardim', nome: 'Jardim', em: 'no jardim' }, { id: 'banheiro', nome: 'Banheiro', em: 'no banheiro' }, { id: 'sala', nome: 'Sala de estar', em: 'na sala' }
+  { id: 'cozinha', nome: 'Cozinha', em: 'na cozinha', lib: 'liberada' }, { id: 'quartos', nome: 'Quartos', em: 'nos quartos', lib: 'liberados' }, { id: 'jardim', nome: 'Jardim', em: 'no jardim', lib: 'liberado' }, { id: 'banheiro', nome: 'Banheiro', em: 'no banheiro', lib: 'liberado' }, { id: 'sala', nome: 'Sala de estar', em: 'na sala', lib: 'liberada' },
+  { id: 'estacionamento', nome: 'Estacionamento', em: 'no estacionamento', lib: 'liberado', m: 1 }, { id: 'piscina', nome: 'Piscina', em: 'na piscina', lib: 'liberada', m: 1 }, { id: 'musculacao', nome: 'Musculação', em: 'na musculação', lib: 'liberada', m: 1 }, { id: 'yoga', nome: 'Yoga', em: 'na yoga', lib: 'liberada', m: 1 }, { id: 'luta', nome: 'Luta', em: 'na luta', lib: 'liberada', m: 1 }, { id: 'lanchonete', nome: 'Lanchonete', em: 'na lanchonete', lib: 'liberada', m: 1 }
 ];
-const PRONTAS = ['cozinha', 'quartos', 'jardim', 'banheiro', 'sala'];
+const MUNDOS = [{ id: 'casa', nome: 'Casa', a: 'a casa' }, { id: 'academia', nome: 'PEC FIT', a: 'a academia' }], doMundo = m => FASES.filter(f => (f.m || 0) === m), mundoDe = id => FASES.find(f => f.id === id)?.m || 0;
+const PRONTAS = ['cozinha', 'quartos', 'jardim', 'banheiro', 'sala', 'estacionamento'];
+const ANIMADAS = ['estacionamento'];   // fases com alguma coisa se mexendo no cenário
 const TOTAL = 100, METAS = [40, 70, 100];   // objetos para 1, 2 e 3 estrelas; a primeira libera a próxima fase
 const DICAS = 5, DICAS_MAIS = 2, DICAS_CADA = 10;   // dicas no começo, quantas ganha e a cada quantos achados
 const url = s => window.VERSAO ? `${s}?v=${window.VERSAO}` : s;   // na versão da internet, força o celular a pegar os arquivos novos
@@ -12,15 +15,15 @@ const $ = id => document.getElementById(id);
 const tela = $('cena'), pt = tela.getContext('2d', { alpha: false }), fx = $('fx'), pinta = fx.getContext('2d');
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), mod = (a, n) => ((a % n) + n) % n;
-let fase, atual, W = 6000, H = 1944, tiles = [], O, atlas, grosso, tapa, itens = [], achados = new Set(), saiu = new Map(), jogando = false;
+let fase, atual, W = 6000, H = 1944, tiles = [], O, O1, atlas, grosso, tapa, itens = [], achados = new Set(), saiu = new Map(), jogando = false;
 
 // ---------- progresso guardado neste aparelho ----------
 const le = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } };
 const grava = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const recordes = (() => { const r = le('cade-recordes', {}), o = {}; if (r && typeof r === 'object') for (const f of FASES) { const n = Math.floor(+r[f.id]); if (n > 0) o[f.id] = Math.min(TOTAL, n); } return o; })();   // melhor resultado de cada fase
 const estrelasDe = n => METAS.filter(m => n >= m).length;
-const liberada = id => { const i = FASES.findIndex(f => f.id === id); return i === 0 || (recordes[FASES[i - 1].id] || 0) >= METAS[0] || (recordes[id] || 0) > 0; };
-const pronta = id => PRONTAS.includes(id);
+const liberada = id => { if (window.TUDO) return true; const i = FASES.findIndex(f => f.id === id); return i === 0 || (recordes[FASES[i - 1].id] || 0) >= METAS[0] || (recordes[id] || 0) > 0; };
+const pronta = id => !!window.TUDO || PRONTAS.includes(id);
 const seguinte = id => FASES[FASES.findIndex(f => f.id === id) + 1];
 function guarda() {
   if (achados.size > (recordes[atual] || 0)) { recordes[atual] = achados.size; grava('cade-recordes', recordes); }
@@ -113,7 +116,29 @@ $('norte').onclick = () => { sons.guarda(); endireita(); };
 
 let quieto = 0;
 function desenha(t) {
-  requestAnimationFrame(desenha); if (!fase) return; if (!sujo) { if (quieto && t - quieto > 140) { quieto = 0; pintaCena('high'); } return; } sujo = false; quieto = t; pintaCena('medium');
+  requestAnimationFrame(desenha); if (!fase) return; if (anima && jogando && !calmo && !sujo && momento(t).mexe && pistaVista()) sujo = true; if (!sujo) { if (quieto && t - quieto > 140) { quieto = 0; pintaCena('high'); } return; } sujo = false; quieto = t; pintaCena('medium');
+}
+// ---------- estacionamento: o carro sai, a cancela abre, ele passa e ela fecha ----------
+let anima = null;
+const CICLO = 11000, suave = k => { k = lim(k, 0, 1); return k * k * (3 - 2 * k); };
+/** onde está o carro (posição na pista) e quanto a cancela subiu (0 a 1) neste instante */
+function momento(t) {
+  const c = Math.floor(t / CICLO), s = (t % CICLO) / 1000, A = anima, sai = lim((s - 2.5) / 4.2, 0, 1);
+  const x = s < 2.5 ? -10 + (A.para + 10) * suave((s - .2) / 1.3) : A.para + (A.fim - A.para) * sai ** 1.7, tp = 2.5 + 4.2 * ((A.passa - A.para) / (A.fim - A.para)) ** (1 / 1.7), b = suave((s - 1.6) / .85) - suave((s - tp - .15) / .85);
+  return { carro: c % A.n, x, b, passando: s > 2.5, mexe: s > .2 && s < Math.max(6.8, tp + 1.1) };
+}
+const pistaVista = () => { const A = anima, m = Math.hypot(vw, vh) / 2 / cam.z, d = mod(A.o[0] - 700 - cam.x + W / 2, W) - W / 2; return Math.abs(d) < m + 1300 && cam.y + m > A.vao[1][1]; };
+function pintaPista(x0, x1, y0, y1) {
+  const A = anima, m = calmo ? { x: -10, b: 0 } : momento(performance.now()), K = fase.k, poe = (n, x, y) => { const f = A.s[n], a = f.a; pt.drawImage(A.im, a[0], a[1], a[2], a[3], x - f.o[0], y - f.o[1], a[2] / f.k, a[3] / f.k); };
+  const ex = A.o[0] - A.fim * -A.dx[0] - 500, dir = A.o[0] + 700;
+  for (let v = W * Math.ceil((x0 - dir) / W); ex + v < x1; v += W) {
+    pt.save(); pt.translate(v - cam.x, -cam.y); const cx = A.o[0] + m.x * A.dx[0], cy = A.o[1] + m.x * A.dx[1], braco = () => poe('b' + Math.round(m.b * 7), A.braco[0], A.braco[1]);
+    const carro = () => { if (m.x <= -9.5 || m.x >= A.fim) return; pt.save(); pt.beginPath(); const D = 70, q = [A.vao[1], A.vao[2], A.vao[3], [A.vao[3][0] + D * A.dx[0], A.vao[3][1] + D * A.dx[1]], [A.vao[1][0] + D * A.dx[0], A.vao[1][1] + D * A.dx[1]]]; q.forEach((p, i) => i ? pt.lineTo(...p) : pt.moveTo(...p)); pt.closePath(); pt.clip();
+      const P = (a, b) => [cx + a * A.dx[0] + b * A.dy[0], cy + a * A.dx[1] + b * A.dy[1]]; for (const [g, al] of [[1.1, .1], [.6, .12], [0, .16]]) { pt.fillStyle = `rgba(40,20,24,${al})`; pt.beginPath(); [P(-7.2 - g, -3 - g), P(7.6 + g, -3 - g), P(7.6 + g, 4 + g), P(-7.2 - g, 4 + g)].forEach((p, i) => i ? pt.lineTo(...p) : pt.moveTo(...p)); pt.closePath(); pt.fill(); }
+      poe('c' + m.carro, cx, cy); pt.restore(); };
+    if (m.passando) { braco(); carro(); } else { carro(); braco(); }
+    const f = A.s.frente; pt.drawImage(A.im, f.a[0], f.a[1], f.a[2], f.a[3], f.x, f.y, f.a[2] / K, f.a[3] / K); pt.restore();
+  }
 }
 function pintaCena(q) {
   const n = fase.n, tw = W / n, cantos = [[0, 0], [vw, 0], [0, area.b], [vw, area.b]].map(p => naCena(...p)), x0 = Math.min(...cantos.map(c => c[0])), x1 = Math.max(...cantos.map(c => c[0])), y0 = Math.min(...cantos.map(c => c[1])), y1 = Math.max(...cantos.map(c => c[1]));
@@ -124,13 +149,14 @@ function pintaCena(q) {
     pt.drawImage(im, a, -cam.y, tw + sobra, H);
     for (const [ve, eixo] of [[y0 < 0, 0], [y1 > H, H]]) if (ve) { pt.save(); pt.translate(0, 2 * (eixo - cam.y)); pt.scale(1, -1); pt.drawImage(im, a, -cam.y - (eixo ? 0 : 0), tw + sobra, H); pt.restore(); }   // espelha a beirada, para nunca aparecer vazio
   }
-  const agora = performance.now();
+  const agora = performance.now(); let pista = !!anima;
   for (const it of ordemPinta) {
+    if (pista && it.perto) { pista = false; pintaPista(x0, x1, y0, y1); }
     if (it.y > y1 || it.y + it.h < y0) continue;
     let f = 1; if (saiu.has(it.id)) { f = 1 - (agora - saiu.get(it.id)) / 160; if (f <= 0) continue; sujo = true; }
     pt.globalAlpha = f; for (let x = it.x + W * Math.ceil((x0 - it.x - it.w) / W); x < x1; x += W) pt.drawImage(it.bmp, x - cam.x, it.y - cam.y, it.w, it.h);
   }
-  pt.globalAlpha = 1;
+  pt.globalAlpha = 1; if (pista) pintaPista(x0, x1, y0, y1);
   const [p, r] = $('volta').children, lw = Math.min(1, vao(cam.a)[0] / cam.z / W), px = mod(cam.x / W - lw / 2, 1) * vw; p.style.width = r.style.width = lw * vw + 'px'; p.style.transform = `translateX(${px}px)`; r.style.transform = `translateX(${px - vw}px)`;
 }
 
@@ -270,7 +296,7 @@ function conta(primeira) {
 function festeja(e, prox) {
   setTimeout(() => { if (!jogando) return; const el = $('estrelas').children[e - 1], b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
     if (!calmo) el.animate([{ transform: 'scale(.2) rotate(-60deg)' }, { transform: 'scale(2.1) rotate(12deg)', offset: .45 }, { transform: 'scale(.9)', offset: .75 }, { transform: 'none' }], 800); brilha(x, y, 34, .9); anel(x, y, 8, 80, .7, '#ffe27a', 6); sons.estrela(e); treme([20, 40, 60]);
-    if (e < 3) avisa(e === 1 && prox && pronta(prox.id) ? `1 estrela! ${prox.nome} ${prox.id === 'quartos' ? 'liberados' : prox.id === 'sala' ? 'liberada' : prox.id === 'cozinha' ? 'liberada' : 'liberado'}` : `${e} estrela${e > 1 ? 's' : ''}!`, 2600); if (e === 1 && !$('segue').hidden && !calmo) $('segue').animate([{ transform: 'translateY(-14px) scale(.6)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .6 }, { transform: 'none' }], 650); }, 1500);
+    if (e < 3) avisa(e === 1 && prox && pronta(prox.id) ? `1 estrela! ${prox.nome} ${prox.lib}` : `${e} estrela${e > 1 ? 's' : ''}!`, 2600); if (e === 1 && !$('segue').hidden && !calmo) $('segue').animate([{ transform: 'translateY(-14px) scale(.6)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .6 }, { transform: 'none' }], 650); }, 1500);
 }
 const pintaItem = t => { const n = faltam(t), b = $('li-' + t).querySelector('b'); b.textContent = n; b.hidden = n < 2; };
 // ---------- dicas: 5 no começo e mais 2 a cada 10 achados ----------
@@ -298,7 +324,7 @@ function fim() {
   $('fim').hidden = false; fx.style.zIndex = 11; sons.fim(); treme([30, 60, 30, 60, 80]); grava('cade-partida-' + atual, { v: fase.versao, i: itens.map(i => [i.v, i.t]), a: null });
   for (let i = 0; i < 6; i++) fimT.push(setTimeout(() => brilha(vw * (.1 + Math.random() * .8), vh * (.1 + Math.random() * .3), 38, 1, true), i * 260));
 }
-function comeca(lista, a, d = 0) { dicasUsadas = d; dicaDe = null; itens = monta(lista); ordemPinta = naFrente(); achados = new Set(a); saiu = new Map([...achados].map(i => [i, 0])); montaLista(); pintaDica(); sujo = true; }
+function comeca(lista, a, d = 0) { dicasUsadas = d; dicaDe = null; itens = monta(lista); if (anima) { const A = anima, z = A.dx[0] * A.dy[1] - A.dx[1] * A.dy[0]; for (const it of itens) { const V = fase.vagas[it.v], px = V.x - A.o[0], py = V.y - A.o[1]; it.perto = px < 650 && px > -1100 && py > 0 && (A.dx[0] * py - A.dx[1] * px) * z > 0; } } ordemPinta = naFrente(); if (anima) ordemPinta.sort((a, b) => !!a.perto - !!b.perto); achados = new Set(a); saiu = new Map([...achados].map(i => [i, 0])); montaLista(); pintaDica(); sujo = true; }
 function zera() { limpa(); const antes = itens.map(i => [i.v, i.t]); comeca(sorteia(antes), []); guarda(); $('fim').hidden = true; jogando = true; saudacao(); }
 $('denovo').onclick = zera; $('proxima').onclick = () => { limpa(); $('fim').hidden = true; mapa(seguinte(atual).id); };
 // sair da fase no meio: avisa que a busca recomeça do zero
@@ -327,40 +353,53 @@ $('fecha').onclick = fechaPainel; $('painel').onclick = e => { if (e.target === 
 $('som').onclick = () => { cfg.som = !cfg.som; guardaCfg(); pintaCfg(); sons.guarda(); };
 $('vibra').onclick = () => { cfg.vibra = !cfg.vibra; guardaCfg(); pintaCfg(); treme([18, 45, 28]); };
 $('tons').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.tom = b.dataset.t; guardaCfg(); pintaCfg(); sons.achou(1); };
-$('trocar').onclick = () => { fechaPainel(); if (achados.size && achados.size < itens.length) pergunta(`${localizou()}. Ao voltar para este lugar, você vai procurar do zero.`, 'Sim, voltar para a casa', () => { larga(); mapa(); }); else mapa(); };
+$('trocar').onclick = () => { fechaPainel(); if (achados.size && achados.size < itens.length) pergunta(`${localizou()}. Ao voltar para este lugar, você vai procurar do zero.`, `Sim, voltar para ${MUNDOS[mundoDe(atual)].a}`, () => { larga(); mapa(); }); else mapa(); };
 $('zerar').onclick = e => { if (e.target.textContent.startsWith('Rec')) { e.target.textContent = 'Apagar os achados? Toque de novo'; return; } fechaPainel(); zera(); };
 
 // ---------- tela inicial: a casa aberta, cada cômodo é uma fase ----------
-const CELA = { cozinha: [10, 60.8, 80, 17.7], quartos: [10, 42, 80, 17.7], jardim: [4, 79.6, 92, 17], banheiro: [10, 23.2, 37.4, 17.7], sala: [47.9, 23.2, 42.1, 17.7] };   // esquerda, topo, largura e altura no desenho, em %
+const CELA = { cozinha: [10, 60.8, 80, 17.7], quartos: [10, 42, 80, 17.7], jardim: [4, 79.6, 92, 17], banheiro: [10, 23.2, 37.4, 17.7], sala: [47.9, 23.2, 42.1, 17.7],
+  lanchonete: [10, 60.8, 31.2, 17.7], piscina: [41.2, 60.8, 48.8, 17.7], musculacao: [10, 42, 80, 17.7], estacionamento: [4, 79.6, 92, 17], yoga: [10, 23.2, 39.2, 17.7], luta: [49.2, 23.2, 40.8, 17.7] };   // esquerda, topo, largura e altura no desenho, em %
 const CADEADO = '<svg class="cadeado" viewBox="0 0 40 46"><path d="M10 21v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#3a2118" stroke-width="8"/><path d="M10 21v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#f6e6c4" stroke-width="3.500"/><rect x="4" y="19" width="32" height="24" rx="6" fill="#f3bd35" stroke="#3a2118" stroke-width="3"/><circle cx="20" cy="29" r="3.500" fill="#3a2118"/><path d="M20 30v6" stroke="#3a2118" stroke-width="3.500"/></svg>';
 const v0 = le('cade-vistas', null); let vistas = new Set(Array.isArray(v0) ? v0 : ['cozinha']), falaT, primeira = !Object.keys(recordes).length;
 const fala = t => { const f = $('fala'); f.textContent = t; if (!calmo) f.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: .6 }, { transform: 'none' }], 320); };
-const proximaDe = () => { const l = FASES.filter(f => liberada(f.id) && pronta(f.id)); return l.filter(f => (recordes[f.id] || 0) < METAS[0])[0] || l.at(-1); };
+const proximaDe = m => { let l = FASES.filter(f => liberada(f.id) && pronta(f.id)); if (m !== undefined && l.some(f => (f.m || 0) === m)) l = l.filter(f => (f.m || 0) === m); return l.filter(f => (recordes[f.id] || 0) < METAS[0])[0] || l.at(-1); };
 function contente(el = $('mascote')) { if (!calmo) el.animate([{ transform: 'none' }, { transform: 'scale(1.08,.88)', offset: .18 }, { transform: 'translateY(-16%) scale(.95,1.07) rotate(-3deg)', offset: .45 }, { transform: 'scale(1.07,.92)', offset: .75 }, { transform: 'none' }], 620); el.classList.add('feliz'); setTimeout(() => el.classList.remove('feliz'), 1500); }
-function mapa(chega) {
-  jogando = false; limpa(); $('abre').hidden = false; $('abre').className = 'liga'; $('casa').style.cssText = ''; $('guia').hidden = true; const novas = [];
-  $('fases').innerHTML = FASES.map((f, i) => { const n = recordes[f.id] || 0, li = liberada(f.id), ok = li && pronta(f.id), c = CELA[f.id]; if (ok && !vistas.has(f.id)) novas.push(i);
+let mundo = 0;
+const LUZES = [[-1, 1].flatMap(l => Array.from({ length: 14 }, (_, i) => { const u = (i + .7) / 14.5, x = l * u * 21.6, z = 48.55 - u * 10, y = z * .9613 - 2.6 * .2756; return `<i style="left:${50 + x * 2}%;top:${(53.8 - y + .3) / 68.6 * 100}%;--c:${['#ffd23f', '#ff6a5e', '#7ad0ff', '#a4f07c', '#ff9fd6'][i % 5]};animation-delay:${-(i % 3) * .6}s"></i>`; })).join(''),
+  [-1, 1].flatMap(l => Array.from({ length: 16 }, (_, i) => [-12 + i * 1.6, l * 4.75])).concat([-1, 1].flatMap(l => [-3.2, -1.6, 0, 1.6, 3.2].map(z => [l * 12.55, z]))).map(([x, z], i) => { const y = (44.5 + z) * .9613 - 1.4 * .2756; return `<i style="left:${50 + x * 2}%;top:${(53.8 - y) / 68.6 * 100}%;--c:#ffe27a;animation-delay:${-(i % 3) * .6}s"></i>`; }).join('')];
+function mapa(chega, m) {
+  jogando = false; limpa(); $('abre').hidden = false; $('abre').className = 'liga'; $('casa').style.cssText = ''; $('guia').hidden = true; const novas = [], p = chega ? FASES.find(f => f.id === chega) : proximaDe(m);
+  mundo = m ?? (p.m || 0); vesteMundo();
+  $('fases').innerHTML = doMundo(mundo).map((f, i) => { const n = recordes[f.id] || 0, li = liberada(f.id), ok = li && pronta(f.id), c = CELA[f.id]; if (ok && !vistas.has(f.id)) window.TUDO ? vistas.add(f.id) : novas.push(i);
     return `<button class="no ${ok ? 'aberta' : 'fechada'}" data-f="${f.id}" style="left:${c[0]}%;top:${c[1]}%;width:${c[2]}%;height:${c[3]}%;--i:${i}">${ok ? '' : CADEADO}<span class="faixa"><b>${i + 1}. ${f.nome}</b>${ok ? `<em>${estrelonas(n)}</em><small>${n}/${TOTAL}</small>` : ''}</span></button>`; }).join('');
-  novas.forEach(i => { const b = $('fases').children[i]; b.classList.add('chegou'); b.insertAdjacentHTML('afterbegin', CADEADO); vistas.add(FASES[i].id); setTimeout(() => { b.classList.add('abriu'); const r = b.getBoundingClientRect(); fx.style.zIndex = 11; brilha(r.left + r.width / 2, r.top + r.height * .5, 44); sons.estrela(2); contente(); fala(`${FASES[i].nome}: porta aberta!`); }, calmo ? 0 : 1100); }); grava('cade-vistas', [...vistas]);
-  const p = chega ? FASES.find(f => f.id === chega) : proximaDe(); $('jogar').dataset.f = p.id; $('jogar').lastElementChild.textContent = p.nome; $('fases').querySelector(`[data-f=${p.id}]`).classList.add('vez');
-  const soma = Object.values(recordes).reduce((a, b) => a + b, 0); clearTimeout(falaT); fala(novas.length ? 'Olha só, abriu um lugar novo!' : primeira ? 'Oi, eu sou a Pec! Me ajuda a achar minhas coisas?' : soma >= 500 ? 'Você achou tudo! Que orgulho!' : `Que bom te ver! Já achamos ${soma} coisas.`);
+  novas.forEach(i => { const b = $('fases').children[i]; b.classList.add('chegou'); b.insertAdjacentHTML('afterbegin', CADEADO); vistas.add(b.dataset.f); setTimeout(() => { b.classList.add('abriu'); const r = b.getBoundingClientRect(); fx.style.zIndex = 11; brilha(r.left + r.width / 2, r.top + r.height * .5, 44); sons.estrela(2); contente(); fala(`${doMundo(mundo)[i].nome}: porta aberta!`); }, calmo ? 0 : 1100); }); grava('cade-vistas', [...vistas]);
+  $('jogar').dataset.f = p.id; $('jogar').lastElementChild.textContent = p.nome; $('fases').querySelector(`[data-f=${p.id}]`)?.classList.add('vez');
+  const soma = Object.values(recordes).reduce((a, b) => a + b, 0); clearTimeout(falaT); fala(novas.length ? 'Olha só, abriu um lugar novo!' : primeira ? 'Oi, eu sou a Pec! Me ajuda a achar minhas coisas?' : soma >= PRONTAS.length * TOTAL ? 'Você achou tudo! Que orgulho!' : mundo && !liberada('estacionamento') ? `Ache ${METAS[0]} objetos na sala para entrar na academia.` : mundo && !doMundo(1).some(f => recordes[f.id]) ? 'Bem-vindo à PEC FIT! Bora procurar?' : `Que bom te ver! Já achamos ${soma} coisas.`);
   falaT = setTimeout(() => contente(), 1200); $('palco').scrollTop = $('casa').offsetHeight * CELA[p.id][1] / 100 - innerHeight * .4;
 }
+/** troca o prédio da tela inicial: a casa ou a academia */
+function vesteMundo() {
+  const c = MUNDOS[mundo]; $('casa').classList.toggle('acad', mundo === 1); const s = url(`mapa/${c.id}.webp`); if ($('casaimg').getAttribute('src') !== s) $('casaimg').src = s; $('luzes').innerHTML = LUZES[mundo];
+  $('predios').innerHTML = MUNDOS.map((w, i) => `<button role="tab" aria-selected="${i === mundo}" data-m="${i}">${w.nome}</button>`).join('');
+}
+function vaiMundo(m) { if (m === mundo || m < 0 || m >= MUNDOS.length || $('jogar').disabled) return; ligaSom(); sons.guarda(); const lado = m > mundo ? 1 : -1, casa = $('casa'), abre = () => { mapa(null, m); contente(); if (!calmo) casa.animate([{ transform: `translateX(${lado * 70}%) rotate(${lado * 3}deg)`, opacity: 0 }, { transform: `translateX(${-lado * 3}%)`, opacity: 1, offset: .7 }, { transform: 'none' }], 420); };
+  if (calmo) return abre(); casa.animate([{ transform: 'none' }, { transform: `translateX(${-lado * 70}%) rotate(${-lado * 3}deg)`, opacity: 0 }], 190).onfinish = abre; }
+$('predios').onclick = e => { const b = e.target.closest('button'); if (b) vaiMundo(+b.dataset.m); };
+{ let x0 = null, y0; const pa = $('palco'); let passou = false; pa.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; passou = false; }); addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) { passou = true; vaiMundo(mundo - Math.sign(dx)); } }); addEventListener('pointercancel', () => x0 = null); pa.addEventListener('click', e => { if (passou) { e.stopPropagation(); passou = false; } }, true); }
 $('fases').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v) return; ligaSom(); const id = b.dataset.f, i = FASES.findIndex(f => f.id === id);
   if (!b.classList.contains('aberta')) { sons.errou(); if (!calmo) b.querySelector('.cadeado').animate([{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], 380); fala(liberada(id) ? `${FASES[i].nome} chega em breve!` : `Ache ${METAS[0]} objetos ${FASES[i - 1].em} para abrir.`); return; }
   sons.guarda(); contente(); $('fases').querySelector('.vez')?.classList.remove('vez'); b.classList.add('vez'); $('jogar').dataset.f = id; $('jogar').lastElementChild.textContent = FASES[i].nome; fala('Vamos lá!'); entra(id, b); };
-$('jogar').onclick = () => $('fases').querySelector(`[data-f=${$('jogar').dataset.f}]`).click();
+$('jogar').onclick = () => { const id = $('jogar').dataset.f, q = () => $('fases').querySelector(`[data-f=${id}]`); if (!q()) mapa(id); q().click(); };
 $('mascote').onclick = () => { ligaSom(); contente(); sons.au(); const r = $('mascote').getBoundingClientRect(); fx.style.zIndex = 11; brilha(r.left + r.width * .45, r.top + r.height * .35, 18, .8); fala(['Adoro carinho!', 'Vamos procurar juntos?', 'Meu brinquedo está em algum lugar...', 'Você tem olho bom, eu sei!'][Math.random() * 4 | 0]); };
 // enfeites da tela inicial: neve caindo e luzinhas do telhado piscando
 $('neve').innerHTML = Array.from({ length: 34 }, (_, i) => { const t = 7 + Math.random() * 9, r = 3 + Math.random() * 6; return `<i style="left:${Math.random() * 100}%;width:${r}px;height:${r}px;animation-duration:${t}s;animation-delay:${-Math.random() * t}s;--d:${(Math.random() * 60 - 30).toFixed(0)}px"></i>`; }).join('');
 $('ceu').insertAdjacentHTML('afterbegin', Array.from({ length: 46 }, (_, i) => { const r = 1.5 + Math.random() * 2.5; return `<i class="est" style="left:${Math.random() * 100}%;top:${Math.random() * 48}%;width:${r}px;height:${r}px;animation-delay:${-Math.random() * 3}s"></i>`; }).join(''));
-$('luzes').innerHTML = [-1, 1].flatMap(l => Array.from({ length: 14 }, (_, i) => { const u = (i + .7) / 14.5, x = l * u * 21.6, z = 48.55 - u * 10, y = z * .9613 - 2.6 * .2756; return `<i style="left:${50 + x * 2}%;top:${(53.8 - y + .3) / 68.6 * 100}%;--c:${['#ffd23f', '#ff6a5e', '#7ad0ff', '#a4f07c', '#ff9fd6'][i % 5]};animation-delay:${-(i % 3) * .6}s"></i>`; })).join('');
 
 // ---------- o husky ensina a jogar ----------
 const MAO = '<svg class="mao" viewBox="0 0 60 70"><path d="M22 40V12a6 6 0 0 1 12 0v18l14 4c5 1.500 7 5 6 10l-3 14c-1 5-4 8-9 8H30c-4 0-6-1-9-4L7 47c-3-4 2-10 7-7z" fill="#fff8e8" stroke="#3a2118" stroke-width="3.500" stroke-linejoin="round"/></svg>';
 const dedoso = matchMedia('(pointer: coarse)').matches;
 const PASSOS = [
-  ['Eu sou a Pec! Arraste para todos os lados. A casa dá a volta.', MAO],
+  ['Eu sou a Pec! Arraste para todos os lados. O cenário dá a volta.', MAO],
   ['Ache os objetos da lista e toque neles.', `${MAO}<span class="alvo"></span><span class="ficha"></span>`],
   [dedoso ? 'Com dois dedos, gire e aproxime a cena.' : 'A rodinha do mouse aproxima. O botão direito gira.', dedoso ? MAO + MAO : MAO],
   ['Travou? São 5 dicas, e você ganha mais 2 a cada 10 achados.', '<span class="dicona">Dica<b>5</b></span>'],
@@ -383,27 +422,30 @@ function saudacao() { const f = juiz.ate - performance.now(); if (f > 0) pecDiz(
 
 // ---------- carregar ----------
 const pega = src => new Promise((ok, ruim) => { const i = new Image(); i.onload = () => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}).then(() => ok(i)); i.onerror = ruim; i.src = url(src); });
+/** em fases com o cenário mais longe (esc), os objetos são colados menores */
+function tamanho(e) { if (!e || e === 1) return O1; const r = {}; for (const t in O1) { const o = O1[t]; r[t] = { ...o, w: o.w * e, h: o.h * e, o: o.o.map(v => v * e), r: o.r * e, p: o.p.map(v => v * e) }; } return r; }
 const json = async u => { const r = await fetch(url(u)); if (!r.ok) throw 0; return r.json(); };
 const trava = v => { document.querySelectorAll('#fases button').forEach(b => v ? b.dataset.v = 1 : delete b.dataset.v); $('jogar').disabled = v; };
 async function entra(id, botao) {
   let feito = 0; trava(true); const barra = v => $('jogar').style.setProperty('--p', v), mais = i => { barra(++feito / 15); return i; }; $('jogar').classList.add('abrindo');
   try {
-    if (!O) { const o = await json('objetos/objetos.json'), [a, g] = await Promise.all([pega('objetos/cena.webp'), pega('objetos/lista.webp')]); atlas = a; grosso = g; O = o; } mais(); mais();
+    if (!O1) { const o = await json('objetos/objetos.json'), [a, g] = await Promise.all([pega('objetos/cena.webp'), pega('objetos/lista.webp')]); atlas = a; grosso = g; O = O1 = o; } mais(); mais();
     if (atual !== id || !fase) {
-      limpa(); fase = null; atual = null; itens = []; ordemPinta = []; tiles = []; tapa = null;   // solta a fase anterior antes de abrir outra
+      limpa(); fase = null; atual = null; anima = null; itens = []; ordemPinta = []; tiles = []; tapa = null;   // solta a fase anterior antes de abrir outra
       const p = `fases/${id}/`, nova = await json(p + 'fase.json'); mais(); nova.versao = nova.vagas.length + '.' + Math.round(nova.vagas[0].x * 10);
-      const [ts, tp] = await Promise.all([Promise.all(Array.from({ length: nova.n }, (_, i) => pega(p + i + '.jpg').then(mais))), pega(p + 'tapa.webp').then(mais)]);
-      fase = nova; atual = id; tiles = ts; tapa = tp; W = nova.w; H = nova.h; $('nome').textContent = nova.titulo; medir(); cam.a = 0; cam.z = zIni; cam.x = vw / 2 / zIni; cam.y = H * .55;
+      const [ts, tp] = await Promise.all([Promise.all(Array.from({ length: nova.n }, (_, i) => pega(p + i + '.jpg').then(mais))), pega(p + 'tapa.webp').then(mais)]), an = ANIMADAS.includes(id) ? await Promise.all([json(p + 'anima.json'), pega(p + 'anima.webp')]).then(([a, im]) => ({ ...a, im })).catch(() => null) : null;
+      fase = nova; O = tamanho(nova.esc); atual = id; anima = an; tiles = ts; tapa = tp; W = nova.w; H = nova.h; $('nome').textContent = nova.titulo; medir(); cam.a = 0; cam.z = zIni; cam.x = vw / 2 / zIni; cam.y = H * .55;
     }
     let g = le('cade-partida-' + id, null); const de3d = g && String(g.v).startsWith('3d') && Array.isArray(g.i) && g.i.length === TOTAL && g.i.every(Array.isArray) && Array.isArray(g.a) && g.a.length < TOTAL && muda(g.i, g.a); if (de3d) g = { ...g, v: fase.versao, i: de3d };
     const par = g && g.v === fase.versao && Array.isArray(g.i) && g.i.length === TOTAL && new Set(g.i.map(p => p && p[0])).size === TOTAL && g.i.every(p => Array.isArray(p) && fase.vagas[p[0]] && O[p[1]]);
     const ach = par && Array.isArray(g.a) ? [...new Set(g.a)].filter(i => Number.isInteger(i) && i >= 0 && i < TOTAL) : null;
     if (ach && ach.length < TOTAL) comeca(g.i, ach, lim(Math.floor(+g.d) || 0, 0, 99)); else { comeca(sorteia(par ? g.i : null), []); guarda(); }
+    $('trocar').textContent = `Voltar para ${MUNDOS[mundoDe(id)].a}`; $('guia').lastChild.data = `Arraste: ${MUNDOS[mundoDe(id)].a} dá a volta inteira`;
     medir(); mostra(); const c = CELA[id], casa = $('casa'); if (!calmo) { casa.style.transformOrigin = `${c[0] + c[2] / 2}% ${c[1] + c[3] / 2}%`; casa.style.transform = 'scale(3.2)'; await new Promise(r => setTimeout(r, 380)); }
     $('abre').classList.add('sai'); setTimeout(() => $('abre').hidden = true, 300); jogando = true; primeira = false;
     if (!le('cade-aula', 0)) setTimeout(aula, 420); else { saudacao(); if (!calmo) { const d = W * .11; cam.x = mod(cam.x - d, W); voa(cam.x + d, cam.y, cam.z, 1500, cam.a); } }
   } catch (e) { if (e) console.warn(e); fala('Não consegui abrir. Toque de novo?'); $('casa').style.cssText = ''; }
   $('jogar').classList.remove('abrindo'); barra(0); trava(false);
 }
-medir(); mapa(); requestAnimationFrame(desenha);
+medir(); mapa(window.TUDO && !primeira ? undefined : window.TUDO); requestAnimationFrame(desenha);
 document.fonts?.ready.then(() => fase && (medir(), mostra()));

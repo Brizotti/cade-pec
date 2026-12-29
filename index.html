@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Cadê Pec</title>
-<meta name="description" content="Ajude a Pec a achar 100 objetos escondidos em cada cômodo da casa mais bagunçada do Natal.">
+<meta name="description" content="Ajude a Pec a achar 100 objetos escondidos em cada cômodo da casa mais bagunçada do Natal e na academia PEC FIT.">
 <meta name="theme-color" content="#17405e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cadê Pec"><meta name="format-detection" content="telephone=no">
 <meta property="og:title" content="Cadê Pec"><meta property="og:description" content="Ajude a Pec a achar tudo nessa bagunça!"><meta property="og:image" content="https://brizotti.github.io/cade-pec/icones/icone-512.png">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="jogo.css?v=12291950">
+<link rel="stylesheet" href="jogo.css?v=12292316">
 </head>
 <body>
 <canvas id="cena" aria-label="Cenário para procurar os objetos. Arraste para todos os lados."></canvas>
@@ -36,18 +36,18 @@
     <svg class="morros" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMax slice"><path d="M0 210C120 120 260 130 380 200S660 90 800 150s160 40 200 20v250H0z" fill="#7fb3c4"/><g fill="#2f6d72" stroke="#1d3f4a" stroke-width="3" stroke-linejoin="round"><path id="pn" d="M60 250l-34 0 22-34h-14l22-34h-10l24-42 24 42H84l22 34H92l22 34z"/><use href="#pn" x="86" y="14"/><use href="#pn" x="190" y="-14"/><use href="#pn" x="640" y="-6"/><use href="#pn" x="740" y="16"/><use href="#pn" x="836" y="-4"/><use href="#pn" x="560" y="24"/></g><path d="M0 270c160-60 300-40 460-10s360-50 540-6v170H0z" fill="#d5e9ee" stroke="#3a2118" stroke-width="3"/><path d="M0 330c200-40 420-30 600-6s300-20 400-14v120H0z" fill="#fdfaf2" stroke="#3a2118" stroke-width="3"/></svg>
   </div>
   <div id="neve" aria-hidden="true"></div>
-  <div id="palco"><div id="casa"><div class="fumaca" aria-hidden="true"><i></i><i></i><i></i></div><img id="casaimg" src="mapa/casa.webp?v=12291950" alt=""><div id="luzes" aria-hidden="true"></div><div id="fases"></div></div></div>
-  <h1 id="titulo" aria-label="Cadê Pec"><img src="mapa/l0.webp?v=12291950" alt="" style="--i:0"><img src="mapa/l1.webp?v=12291950" alt="" style="--i:1"><img src="mapa/l2.webp?v=12291950" alt="" style="--i:2"><img src="mapa/l3.webp?v=12291950" alt="" style="--i:3"><img src="mapa/l4.webp?v=12291950" alt="" style="--i:4"><img src="mapa/l5.webp?v=12291950" alt="" style="--i:5"><img src="mapa/l6.webp?v=12291950" alt="" style="--i:6"></h1>
+  <div id="palco"><div id="casa"><div class="fumaca" aria-hidden="true"><i></i><i></i><i></i></div><img id="casaimg" src="mapa/casa.webp?v=12292316" alt=""><div id="luzes" aria-hidden="true"></div><div id="fases"></div><div id="predios" role="tablist" aria-label="Escolher o prédio"></div></div></div>
+  <h1 id="titulo" aria-label="Cadê Pec"><img src="mapa/l0.webp?v=12292316" alt="" style="--i:0"><img src="mapa/l1.webp?v=12292316" alt="" style="--i:1"><img src="mapa/l2.webp?v=12292316" alt="" style="--i:2"><img src="mapa/l3.webp?v=12292316" alt="" style="--i:3"><img src="mapa/l4.webp?v=12292316" alt="" style="--i:4"><img src="mapa/l5.webp?v=12292316" alt="" style="--i:5"><img src="mapa/l6.webp?v=12292316" alt="" style="--i:6"></h1>
   <button id="ajustes2" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.800v3M12 18.200v3M21.200 12h-3M5.800 12h-3M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100M18.500 18.500l-2.100-2.100M7.600 7.600L5.500 5.500"/><circle cx="12" cy="12" r="6.600"/></svg></button>
-  <div id="recebe"><button id="mascote" class="husky" aria-label="Fazer carinho na Pec"><img class="rabo" src="mascote/rabo.webp?v=12291950" alt=""><img class="corpo" src="mascote/corpo.webp?v=12291950" alt=""><img class="pisca" src="mascote/pisca.webp?v=12291950" alt=""></button>
+  <div id="recebe"><button id="mascote" class="husky" aria-label="Fazer carinho na Pec"><img class="rabo" src="mascote/rabo.webp?v=12292316" alt=""><img class="corpo" src="mascote/corpo.webp?v=12292316" alt=""><img class="pisca" src="mascote/pisca.webp?v=12292316" alt=""></button>
     <div id="lado"><div id="fala" role="status" aria-live="polite"></div><button id="jogar"><b>Jogar</b><span></span></button></div></div>
 </section>
 
-<div id="oi" class="saudacao" hidden><div class="husky"><img class="rabo" src="mascote/rabo.webp?v=12291950" alt=""><img class="corpo" src="mascote/corpo.webp?v=12291950" alt=""><img class="pisca" src="mascote/pisca.webp?v=12291950" alt=""></div><b>Bom jogo!<i></i></b></div>
+<div id="oi" class="saudacao" hidden><div class="husky"><img class="rabo" src="mascote/rabo.webp?v=12292316" alt=""><img class="corpo" src="mascote/corpo.webp?v=12292316" alt=""><img class="pisca" src="mascote/pisca.webp?v=12292316" alt=""></div><b>Bom jogo!<i></i></b></div>
 <section id="aula" hidden>
   <div class="cartao" role="dialog" aria-modal="true" aria-label="Como jogar">
     <div id="demo"><div class="fundo"></div><div class="camada"></div></div>
-    <div id="diz"><div id="mestre" class="husky"><img class="rabo" src="mascote/rabo.webp?v=12291950" alt=""><img class="corpo" src="mascote/corpo.webp?v=12291950" alt=""><img class="pisca" src="mascote/pisca.webp?v=12291950" alt=""></div><p id="aulatxt" role="status" aria-live="polite"></p></div>
+    <div id="diz"><div id="mestre" class="husky"><img class="rabo" src="mascote/rabo.webp?v=12292316" alt=""><img class="corpo" src="mascote/corpo.webp?v=12292316" alt=""><img class="pisca" src="mascote/pisca.webp?v=12292316" alt=""></div><p id="aulatxt" role="status" aria-live="polite"></p></div>
     <div id="pontos" aria-hidden="true"></div>
     <button id="aulasim">Próximo</button><button id="aulanao" class="pula">Pular</button>
   </div>
@@ -85,8 +85,8 @@
     <button id="certezanao" class="claro">Continuar procurando</button>
   </div>
 </section>
-<script>window.VERSAO="12291950"</script>
-<script src="sons.js?v=12291950"></script>
-<script src="jogo.js?v=12291950"></script>
+<script>window.VERSAO="12292316"</script>
+<script src="sons.js?v=12292316"></script>
+<script src="jogo.js?v=12292316"></script>
 </body>
 </html>
