@@ -6,7 +6,7 @@ const FASES = [
   { id: 'estacionamento', nome: 'Estacionamento', em: 'no estacionamento', lib: 'liberado', m: 1 }, { id: 'piscina', nome: 'Piscina', em: 'na piscina', lib: 'liberada', m: 1 }, { id: 'musculacao', nome: 'Musculação', em: 'na musculação', lib: 'liberada', m: 1 }, { id: 'yoga', nome: 'Yoga', em: 'na yoga', lib: 'liberada', m: 1 }, { id: 'luta', nome: 'Luta', em: 'na luta', lib: 'liberada', m: 1 }, { id: 'lanchonete', nome: 'Lanchonete', em: 'na lanchonete', lib: 'liberada', m: 1 }
 ];
 const MUNDOS = [{ id: 'casa', nome: 'Casa', a: 'a casa' }, { id: 'academia', nome: 'PEC FIT', a: 'a academia' }], doMundo = m => FASES.filter(f => (f.m || 0) === m), mundoDe = id => FASES.find(f => f.id === id)?.m || 0;
-const PRONTAS = ['cozinha', 'quartos', 'jardim', 'banheiro', 'sala', 'estacionamento'];
+const PRONTAS = ['cozinha', 'quartos', 'jardim', 'banheiro', 'sala', 'estacionamento', 'piscina', 'musculacao', 'yoga', 'luta', 'lanchonete'];
 const ANIMADAS = ['estacionamento'];   // fases com alguma coisa se mexendo no cenário
 const TOTAL = 100, METAS = [40, 70, 100];   // objetos para 1, 2 e 3 estrelas; a primeira libera a próxima fase
 const DICAS = 5, DICAS_MAIS = 2, DICAS_CADA = 10;   // dicas no começo, quantas ganha e a cada quantos achados
